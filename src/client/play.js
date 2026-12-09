@@ -38,6 +38,11 @@ module.exports = function (client, options) {
 
     if (mcData.supportFeature('hasConfigurationState')) {
       client.write('login_acknowledged', {})
+      // 26.4+: compression starts after login_acknowledged when login success flags it (ConnectionOptionsPacket bit 2).
+      if (client.pendingCompressionThreshold != null && (packet.options & 2)) {
+        client.compressionThreshold = client.pendingCompressionThreshold
+        client.pendingCompressionThreshold = null
+      }
       enterConfigState(onReady)
       // Server can tell client to re-enter config state
       client.on('start_configuration', () => enterConfigState())
