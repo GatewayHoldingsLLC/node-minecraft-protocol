@@ -1,0 +1,21 @@
+{
+  "protocol": 778,
+  "salt": "6570248389380830618",
+  "authenticate": true,
+  "serverName": "server",
+  "clientName": "JavaQA1",
+  "serverPrivate": "302e020100300506032b656e04220420088c62af2582f35cb3c862cbc3e547f129e6cd2eff06ae093aa6a165c2869437",
+  "serverPublic": "302a300506032b656e032100a129a4ef6e4a01a4cc6581c374867e88d35a5ed3317f4844076df55e100ee716",
+  "clientPrivate": "302e020100300506032b656e042204208bf079047604730d8ae7210b5140bea2dddc05ff4a5dfa0cd6f0250fe3dda80f",
+  "clientPublic": "302a300506032b656e03210022cd88822970898b7c969aca2b12c6debc0ca77cb0c9df10a5f8093ebb524f77",
+  "streamAToB": "59464ce2533006c139db413b90195d4b",
+  "streamBToA": "48397559a8faeddf02dd2356350b27ea",
+  "integrityDigest": "1376184fff1f98961c184f06481281a93486f9023edcee16de8b0bf67e16fd85",
+  "sessionHash": "38QVFQBV72SNB1BUGVR0KEK68Q2O0IE7J32146U3",
+  "ivServerToClient": "0d93de5ef618994c564b99d4400ec603",
+  "ivClientToServer": "eff663f1e439ba9fae1d59d26d9e19f5",
+  "sample": "32362e34206b65792065786368616e67652073616d706c653a2068656c6c6f2076616e696c6c61",
+  "sampleServerToClient": "15d6a86bd74d0aa7c8d2d83fab33c734c29df16d05c6f2ec8a580d4cc314e3204e6e9a01a7d970",
+  "sampleClientToServer": "252d6cbe2870fde75223c05c66bdf692980e2d9e6d95d445758b70f5e8f6e68a85eb2decf35833",
+  "release": "26.4"
+}

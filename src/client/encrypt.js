@@ -10,6 +10,7 @@ module.exports = function (client, options) {
   client.once('encryption_begin', onEncryptionKeyRequest)
 
   function onEncryptionKeyRequest (packet) {
+    if (options.protocolVersion >= 778) return onKeyExchange26(client, options, packet)
     crypto.randomBytes(16, gotSharedSecret)
 
     function gotSharedSecret (err, sharedSecret) {
@@ -74,6 +75,50 @@ module.exports = function (client, options) {
       }
     }
   }
+}
+
+// 26.4+ (protocol 778): X25519 key exchange (sessionKeys.js). The client answers with its key and the integrity
+// digest; the server checks the session, then sends apply_options in the clear: the client decrypts what follows,
+// answers options_applied in the clear and encrypts from then on (ClientHandshakePacketListenerImpl).
+function onKeyExchange26 (client, options, packet) {
+  const { generate, derive } = require('./sessionKeys')
+  const own = generate()
+  const name = client.username || options.username
+  const k = derive({ own: own.privateKey, a: { name: packet.serverId, key: packet.publicKey }, b: { name, key: own.der }, protocol: options.protocolVersion, salt: packet.salt, authenticate: packet.shouldAuthenticate })
+  const answer = () => {
+    client.once('apply_options', (p) => {
+      if (p.options & 1) {
+        client.decipher = crypto.createDecipheriv('aes-128-cfb8', k.aToB, k.s2c)
+        client.decipher.on('error', (err) => client.emit('error', err))
+        client.socket.unpipe(client.splitter)
+        client.socket.pipe(client.decipher).pipe(client.splitter)
+      }
+      // options_applied goes out in the clear: switch the outbound cipher once its frame reached the socket.
+      if (p.options & 1) {
+        client.framer.once('data', () => setImmediate(() => {
+          client.cipher = crypto.createCipheriv('aes-128-cfb8', k.bToA, k.c2s)
+          client.cipher.on('error', (err) => client.emit('error', err))
+          client.framer.unpipe(client.socket)
+          client.framer.pipe(client.cipher).pipe(client.socket)
+        }))
+      }
+      client.write('options_applied', {})
+    })
+    client.write('encryption_begin', { publicKey: own.der, signature: k.digest })
+  }
+  if (packet.shouldAuthenticate && options.haveCredentials) {
+    const host = options.sessionServer || 'https://sessionserver.mojang.com'
+    fetch(`${host}/session/minecraft/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: options.accessToken, selectedProfile: client.session.selectedProfile.id, serverId: k.hash })
+    }).then((r) => {
+      if (r.status >= 300) throw new Error(`session join: HTTP ${r.status}`)
+      answer()
+    }).catch((err) => { client.emit('error', err); client.end('encryptionLoginError') })
+    return
+  }
+  answer()
 }
 
 function mcPubKeyToPem (mcPubKeyBuffer) {
